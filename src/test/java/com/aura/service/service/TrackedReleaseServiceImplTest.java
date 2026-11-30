@@ -81,6 +81,29 @@ class TrackedReleaseServiceImplTest {
     }
 
     @Test
+    void lowRelevance_onlyForReleasesExcludedAsOffTopic() {
+        TrackedRelease offTopic = release(1, "Relax", TODAY, true, "TMDB");
+        offTopic.setRelevancePct(5.9);
+        assertThat(TrackedReleaseServiceImpl.lowRelevance(offTopic, 15)).isTrue();
+
+        TrackedRelease postponed = release(2, "Mysaa", TODAY, true, "TMDB");
+        postponed.setRelevancePct(89.2);
+        assertThat(TrackedReleaseServiceImpl.lowRelevance(postponed, 15)).isFalse();
+
+        TrackedRelease languageSkipped = release(3, "Baba", TODAY, true, "TMDB");
+        assertThat(TrackedReleaseServiceImpl.lowRelevance(languageSkipped, 15)).isFalse();
+
+        TrackedRelease restored = release(4, "High", TODAY, false, "TMDB");
+        restored.setRelevancePct(5.6);
+        restored.setRelevanceOverride(true);
+        assertThat(TrackedReleaseServiceImpl.lowRelevance(restored, 15)).isFalse();
+
+        TrackedRelease stillTracking = release(5, "Quiet", TODAY, false, "TMDB");
+        stillTracking.setRelevancePct(5.0);
+        assertThat(TrackedReleaseServiceImpl.lowRelevance(stillTracking, 15)).isFalse();
+    }
+
+    @Test
     void list_scopesFilterRows() {
         when(repository.findAllByOrderByReleaseDateAscEntityNameAsc()).thenReturn(List.of(
                 release(1, "Upcoming", TODAY.plusDays(10), false, "TMDB"),

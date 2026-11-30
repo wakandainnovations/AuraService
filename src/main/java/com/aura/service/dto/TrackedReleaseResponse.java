@@ -45,6 +45,13 @@ public class TrackedReleaseResponse {
     private boolean relevanceChecked;
     /** True when an admin restored the movie, exempting it from relevance auto-exclusion. */
     private boolean relevanceOverride;
+    /**
+     * True when the collector stopped tracking the movie because too few of its posts were about the
+     * movie (relevance auto-exclusion): excluded, not restored, and relevancePct below
+     * {@code tracked-releases.relevance.min-pct}. Public listings (the Whistle homepage and Race) hide
+     * these; the film stays searchable.
+     */
+    private boolean lowRelevance;
     /** User-facing movie entities with this release's name (one per owner); empty = not on the platform. */
     private List<PlatformEntityRef> platformEntities;
     private Map<String, Long> collected;

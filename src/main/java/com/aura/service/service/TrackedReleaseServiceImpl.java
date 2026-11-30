@@ -65,6 +65,10 @@ public class TrackedReleaseServiceImpl implements TrackedReleaseService {
     @Value("${tracked-releases.window-days-after:7}")
     private int daysAfter = 7;
 
+    /** Same bar as the collector's relevance.min.pct: an excluded movie scoring below it was dropped as off-topic. */
+    @Value("${tracked-releases.relevance.min-pct:15}")
+    private double relevanceMinPct = 15;
+
     private Clock clock = Clock.system(IST);
 
     void setClock(Clock clock) {
@@ -276,10 +280,17 @@ public class TrackedReleaseServiceImpl implements TrackedReleaseService {
                 .relevanceSample(r.getRelevanceSample())
                 .relevanceChecked(r.getRelevanceCheckedAt() != null)
                 .relevanceOverride(r.isRelevanceOverride())
+                .lowRelevance(lowRelevance(r, relevanceMinPct))
                 .status(status(r, today))
                 .collected(collected)
                 .collectedTotal(collected.values().stream().mapToLong(Long::longValue).sum())
                 .build();
+    }
+
+    /** Tracking stopped because the keywords mostly matched posts unrelated to the movie. */
+    static boolean lowRelevance(TrackedRelease r, double minPct) {
+        return r.isExcluded() && !r.isRelevanceOverride()
+                && r.getRelevancePct() != null && r.getRelevancePct() < minPct;
     }
 
     static String status(TrackedRelease r, LocalDate today) {
