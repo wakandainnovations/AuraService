@@ -12,31 +12,20 @@ public interface BoxOfficeFilmLookup {
 
     /**
      * One film. Money is in USD, as stored. Zeros in the table mean "unknown" and come back as null.
+     * Trailer/teaser/song view counts are deliberately not read here - see
+     * {@link RightsValuationReportService}'s class doc for why.
      *
      * @param originalLanguage lower-case first language the film is listed in
      * @param languages        every language it was released in, lower-case
      * @param verdict          the dataset's {@code hit_flop_avg}: "hit", "avg" or "flop", or null
      */
     record BoxOfficeFilm(String title, LocalDate releaseDate, String originalLanguage, List<String> languages,
-                         String genre, Double rating, Double budget, Double revenue, Long trailerViews,
-                         Long teaserViews, Long songViews, Long trailerComments, Long trailerViewsWeekBefore,
+                         String genre, Double rating, Double budget, Double revenue,
                          Integer screens, Integer runtime, String cbfcRating, String productionCompanies,
                          String leadActor, String director, String musicDirector, String verdict) {
 
         public Double returnOnBudget() {
             return budget != null && revenue != null && budget > 0 ? revenue / budget : null;
-        }
-
-        /** Trailer + teaser + song views; null when none is known. */
-        public Long totalVideoViews() {
-            if (trailerViews == null && teaserViews == null && songViews == null) {
-                return null;
-            }
-            return orZero(trailerViews) + orZero(teaserViews) + orZero(songViews);
-        }
-
-        private static long orZero(Long value) {
-            return value == null ? 0 : value;
         }
     }
 

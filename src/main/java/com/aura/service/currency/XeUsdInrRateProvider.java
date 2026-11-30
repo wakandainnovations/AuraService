@@ -5,6 +5,7 @@ import jakarta.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
@@ -62,13 +63,17 @@ public class XeUsdInrRateProvider implements UsdInrRateProvider {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
-    private final TransactionTemplate transactionTemplate;
+    // Its own REQUIRES_NEW template, not the injected one as-is: callers like
+    // RightsValuationReportService.buildReport run in a read-only transaction, and joining that
+    // (the default REQUIRED propagation) makes Postgres reject this upsert outright.
+    private final TransactionTemplate writeTransactionTemplate;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public XeUsdInrRateProvider(TransactionTemplate transactionTemplate) {
-        this.transactionTemplate = transactionTemplate;
+        this.writeTransactionTemplate = new TransactionTemplate(transactionTemplate.getTransactionManager());
+        this.writeTransactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Override
@@ -116,7 +121,7 @@ public class XeUsdInrRateProvider implements UsdInrRateProvider {
     }
 
     private void store(UsdInrRate rate) {
-        transactionTemplate.executeWithoutResult(status -> entityManager.createNativeQuery(UPSERT_RATE_SQL)
+        writeTransactionTemplate.executeWithoutResult(status -> entityManager.createNativeQuery(UPSERT_RATE_SQL)
                 .setParameter("rateDate", Date.valueOf(rate.rateDate()))
                 .setParameter("rate", rate.inrToUsd())
                 .executeUpdate());

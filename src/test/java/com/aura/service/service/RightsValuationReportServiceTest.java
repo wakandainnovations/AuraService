@@ -79,21 +79,21 @@ class RightsValuationReportServiceTest {
 
         // The movie's own dataset row, released a couple of weeks off the tracked date.
         films.add(film("Big Hit", LocalDate.of(2026, 5, 14), "tamil", List.of("tamil", "telugu"), "Action, Drama",
-                7.5, 10_000_000.0, 40_000_000.0, 20_000_000L, "Star A"));
+                7.5, 10_000_000.0, 40_000_000.0, "Star A"));
         // Similar-budget Tamil peers, grossing 10M..50M.
-        films.add(film("Peer 1", LocalDate.of(2024, 1, 1), "tamil", null, "Action", 6.0, 9_000_000.0, 10_000_000.0, 1_000_000L, "Star B"));
-        films.add(film("Peer 2", LocalDate.of(2024, 2, 1), "tamil", null, "Drama", 7.4, 11_000_000.0, 20_000_000.0, 2_000_000L, "Star C"));
-        films.add(film("Peer 3", LocalDate.of(2024, 3, 1), "tamil", null, "Comedy", 7.6, 12_000_000.0, 30_000_000.0, 3_000_000L, "Star D"));
-        films.add(film("Peer 4", LocalDate.of(2025, 3, 1), "tamil", null, "Action", 8.0, 8_000_000.0, 50_000_000.0, 4_000_000L, "Star E"));
+        films.add(film("Peer 1", LocalDate.of(2024, 1, 1), "tamil", null, "Action", 6.0, 9_000_000.0, 10_000_000.0, "Star B"));
+        films.add(film("Peer 2", LocalDate.of(2024, 2, 1), "tamil", null, "Drama", 7.4, 11_000_000.0, 20_000_000.0, "Star C"));
+        films.add(film("Peer 3", LocalDate.of(2024, 3, 1), "tamil", null, "Comedy", 7.6, 12_000_000.0, 30_000_000.0, "Star D"));
+        films.add(film("Peer 4", LocalDate.of(2025, 3, 1), "tamil", null, "Action", 8.0, 8_000_000.0, 50_000_000.0, "Star E"));
         // Excluded from language cohorts: other language, too old, not yet released, budget out of band.
-        films.add(film("Hindi Film", LocalDate.of(2025, 1, 1), "hindi", null, "Action", 7.5, 10_000_000.0, 99_000_000.0, null, "Star F"));
-        films.add(film("Old Film", LocalDate.of(2010, 1, 1), "tamil", null, "Action", 7.5, 10_000_000.0, 99_000_000.0, null, "Star G"));
-        films.add(film("Future Film", LocalDate.of(2027, 1, 1), "tamil", null, "Action", 7.5, 10_000_000.0, 99_000_000.0, null, "Star H"));
-        films.add(film("Tiny Film", LocalDate.of(2025, 1, 1), "tamil", null, "Action", 7.5, 1_000_000.0, 99_000_000.0, null, "Star I"));
+        films.add(film("Hindi Film", LocalDate.of(2025, 1, 1), "hindi", null, "Action", 7.5, 10_000_000.0, 99_000_000.0, "Star F"));
+        films.add(film("Old Film", LocalDate.of(2010, 1, 1), "tamil", null, "Action", 7.5, 10_000_000.0, 99_000_000.0, "Star G"));
+        films.add(film("Future Film", LocalDate.of(2027, 1, 1), "tamil", null, "Action", 7.5, 10_000_000.0, 99_000_000.0, "Star H"));
+        films.add(film("Tiny Film", LocalDate.of(2025, 1, 1), "tamil", null, "Action", 7.5, 1_000_000.0, 99_000_000.0, "Star I"));
         // Star A's earlier films, one of them in Telugu - and an old one, which the star cohort still counts.
-        films.add(verdict(film("Star A Telugu", LocalDate.of(2023, 6, 1), "telugu", null, "Action", 6.5, 5_000_000.0, 15_000_000.0, null, "Star A"), "hit"));
-        films.add(verdict(film("Star A Debut", LocalDate.of(2012, 6, 1), "tamil", null, "Drama", 6.0, 1_000_000.0, 2_000_000.0, null, "Star A"), "flop"));
-        films.add(verdict(film("Star A Debut 2", LocalDate.of(2013, 6, 1), "tamil", null, "Drama", 6.1, 1_000_000.0, 3_000_000.0, null, "Star A"), "hit"));
+        films.add(verdict(film("Star A Telugu", LocalDate.of(2023, 6, 1), "telugu", null, "Action", 6.5, 5_000_000.0, 15_000_000.0, "Star A"), "hit"));
+        films.add(verdict(film("Star A Debut", LocalDate.of(2012, 6, 1), "tamil", null, "Drama", 6.0, 1_000_000.0, 2_000_000.0, "Star A"), "flop"));
+        films.add(verdict(film("Star A Debut 2", LocalDate.of(2013, 6, 1), "tamil", null, "Drama", 6.1, 1_000_000.0, 3_000_000.0, "Star A"), "hit"));
     }
 
     @Test
@@ -175,21 +175,6 @@ class RightsValuationReportServiceTest {
         assertThat(budget.outcomes().medianGross()).isEqualTo(25_000_000.0);
         assertThat(report.sellingPoints().get(0))
                 .isEqualTo("Star A's 3 previous films: 2 of 3 were hits, with a median worldwide gross of $3.00M.");
-    }
-
-    @Test
-    void upcomingMovie_ranksVideoViewsSoFarAgainstPeersLifetime() {
-        films.set(0, film("Big Hit", LocalDate.of(2027, 3, 1), "tamil", null, "Action, Drama",
-                null, 10_000_000.0, null, 3_500_000L, "Star A"));
-        movie.setReleaseDate(LocalDate.of(2027, 3, 1));
-
-        PeerCohort budget = cohort(service.buildReport(1L, BudgetCurrency.USD, 8), "SIMILAR_BUDGET");
-
-        assertThat(budget.metrics()).extracting(MetricComparison::metric)
-                .containsExactlyInAnyOrder("totalVideoViews", "trailerViews");
-        MetricComparison trailer = metric(budget, "trailerViews");
-        assertThat(trailer.percentile()).isEqualTo(75);
-        assertThat(trailer.rank()).isEqualTo(2);
     }
 
     @Test
@@ -293,6 +278,31 @@ class RightsValuationReportServiceTest {
     }
 
     @Test
+    void unmatchedButReleasedMovie_pitchesTrackRecordLikeAnUpcomingMovieWould() {
+        // Released (the tracked date is well in the past), but the dataset simply hasn't caught up to
+        // this release yet - same "nothing of our own to rank" situation an upcoming movie is in, so
+        // the cast/crew track record should be surfaced as a selling point rather than dropped.
+        films.remove(0);
+        movie.setActors(new ArrayList<>(List.of("Star A")));
+
+        RightsValuationReportResponse report = service.buildReport(1L, BudgetCurrency.USD, 8);
+
+        assertThat(report.movie().releaseStatus()).isEqualTo("RELEASED");
+        assertThat(report.movie().boxOfficeDataAvailable()).isFalse();
+        assertThat(report.sellingPoints().get(0))
+                .isEqualTo("Star A's 3 previous films: 2 of 3 were hits, with a median worldwide gross of $3.00M.");
+        // Gap admissions ("we don't have this movie's own numbers") are kept out of the buyer-facing
+        // methodologyNotes - same reasoning as negotiationWatchouts - and surfaced separately instead.
+        assertThat(report.dataLimitations())
+                .contains("No audience rating is known for this movie, so the similar-rating comparison was skipped.")
+                .contains("This movie was not found in the box-office dataset, so gross and rating metrics "
+                        + "are unavailable; cohorts use the tracked budget and genre only.");
+        assertThat(report.methodologyNotes())
+                .noneMatch(note -> note.contains("No audience rating is known")
+                        || note.contains("was not found in the box-office dataset"));
+    }
+
+    @Test
     void rejectsNonMovies() {
         ManagedEntity person = entity(9L, "Someone", "Tamil");
         person.setType("PERSON");
@@ -312,17 +322,14 @@ class RightsValuationReportServiceTest {
     }
 
     private static BoxOfficeFilm film(String title, LocalDate date, String language, List<String> languages,
-                                      String genre, Double rating, Double budget, Double revenue, Long trailerViews,
-                                      String lead) {
+                                      String genre, Double rating, Double budget, Double revenue, String lead) {
         return new BoxOfficeFilm(title, date, language, languages == null ? List.of(language) : languages, genre,
-                rating, budget, revenue, trailerViews, null, null, null, null, null, null, null, null, lead, null, null,
-                null);
+                rating, budget, revenue, null, null, null, null, lead, null, null, null);
     }
 
     private static BoxOfficeFilm verdict(BoxOfficeFilm f, String verdict) {
         return new BoxOfficeFilm(f.title(), f.releaseDate(), f.originalLanguage(), f.languages(), f.genre(), f.rating(),
-                f.budget(), f.revenue(), f.trailerViews(), f.teaserViews(), f.songViews(), f.trailerComments(),
-                f.trailerViewsWeekBefore(), f.screens(), f.runtime(), f.cbfcRating(), f.productionCompanies(),
+                f.budget(), f.revenue(), f.screens(), f.runtime(), f.cbfcRating(), f.productionCompanies(),
                 f.leadActor(), f.director(), f.musicDirector(), verdict);
     }
 

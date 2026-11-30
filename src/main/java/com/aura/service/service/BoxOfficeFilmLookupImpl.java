@@ -28,8 +28,6 @@ public class BoxOfficeFilmLookupImpl implements BoxOfficeFilmLookup {
     private static final String DATED_FILMS_SQL =
             "SELECT MIN(movie_name), release_date, MIN(language), string_agg(language, ',')," +
             "    MIN(genre), MAX(NULLIF(rating_10, 0)), MAX(NULLIF(budget, 0)), MAX(NULLIF(revenue, 0))," +
-            "    MAX(NULLIF(trailer_views, 0)), MAX(NULLIF(teaser_views, 0)), MAX(NULLIF(song_views, 0))," +
-            "    MAX(NULLIF(trailer_comments, 0)), MAX(NULLIF(trailer_views_7d_prior_to_release, 0))," +
             "    MAX(NULLIF(number_of_screens, 0)), MAX(NULLIF(runtime, 0)), MIN(cbfc_rating)," +
             "    MIN(production_companies), MIN(lead_actor_1), MIN(director), MIN(music_director)," +
             "    MIN(LOWER(TRIM(hit_flop_avg)))" +
@@ -55,10 +53,9 @@ public class BoxOfficeFilmLookupImpl implements BoxOfficeFilmLookup {
             List<String> languages = languages((String) row[3]);
             String original = languages((String) row[2]).stream().findFirst().orElse(null);
             films.add(new BoxOfficeFilm((String) row[0], releaseDate, original, languages, (String) row[4],
-                    toDouble(row[5]), toDouble(row[6]), toDouble(row[7]), toLong(row[8]), toLong(row[9]),
-                    toLong(row[10]), toLong(row[11]), toLong(row[12]), toInt(row[13]), toInt(row[14]),
-                    blankToNull(row[15]), blankToNull(row[16]), blankToNull(row[17]), blankToNull(row[18]),
-                    blankToNull(row[19]), blankToNull(row[20])));
+                    toDouble(row[5]), toDouble(row[6]), toDouble(row[7]), toInt(row[8]), toInt(row[9]),
+                    blankToNull(row[10]), blankToNull(row[11]), blankToNull(row[12]), blankToNull(row[13]),
+                    blankToNull(row[14]), blankToNull(row[15])));
         }
         return films;
     }
@@ -87,10 +84,6 @@ public class BoxOfficeFilmLookupImpl implements BoxOfficeFilmLookup {
 
     private static Double toDouble(Object value) {
         return value == null ? null : ((Number) value).doubleValue();
-    }
-
-    private static Long toLong(Object value) {
-        return value == null ? null : ((Number) value).longValue();
     }
 
     private static Integer toInt(Object value) {
