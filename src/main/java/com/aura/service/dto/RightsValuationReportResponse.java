@@ -71,6 +71,13 @@ public record RightsValuationReportResponse(
             Double returnOnBudget,
             /** Audience rating out of 10. */
             Double audienceRating,
+            Long trailerViews,
+            Long teaserViews,
+            Long songViews,
+            /** Trailer + teaser + first-song YouTube views. */
+            Long totalVideoViews,
+            Long trailerComments,
+            Long trailerViewsWeekBeforeRelease,
             /** Whether the movie was found in the box-office dataset; false leaves most fields null. */
             boolean boxOfficeDataAvailable) {
     }
@@ -85,7 +92,10 @@ public record RightsValuationReportResponse(
             int peerCount,
             /** What the peers themselves earned - the benchmark that matters most before release. */
             CohortOutcomes outcomes,
-            /** The movie ranked against the peers. Before release, nothing of the movie's own is ranked yet. */
+            /**
+             * The movie ranked against the peers. Before release only pre-release metrics (video views)
+             * the movie already has are ranked.
+             */
             List<MetricComparison> metrics,
             /** The peers closest to the movie on the cohort's defining dimension. */
             List<ComparableFilm> closestPeers) {
@@ -129,6 +139,7 @@ public record RightsValuationReportResponse(
             Double worldwideGross,
             Double returnOnBudget,
             Double audienceRating,
+            Long totalVideoViews,
             /** The dataset's hit / avg / flop classification, when known. */
             String verdict,
             /** Whether our movie grossed more than this film; null when either gross is unknown. */

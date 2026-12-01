@@ -3,6 +3,7 @@ package com.aura.service.service;
 import com.aura.service.currency.ExchangeRateUnavailableException;
 import com.aura.service.currency.UsdInrRate;
 import com.aura.service.dto.RightsValuationReportResponse;
+import com.aura.service.dto.RightsValuationReportResponse.ComparableFilm;
 import com.aura.service.dto.RightsValuationReportResponse.MetricComparison;
 import com.aura.service.dto.RightsValuationReportResponse.PeerCohort;
 import com.aura.service.entity.ManagedEntity;
@@ -178,6 +179,28 @@ class RightsValuationReportServiceTest {
     }
 
     @Test
+    void upcomingMovie_ranksVideoViewsSoFarAgainstPeersLifetime() {
+        films.set(0, film("Big Hit", LocalDate.of(2027, 3, 1), "tamil", null, "Action, Drama",
+                null, 10_000_000.0, null, 3_500_000L, "Star A"));
+        films.set(1, film("Peer 1", LocalDate.of(2024, 1, 1), "tamil", null, "Action", 6.0, 9_000_000.0, 10_000_000.0, 1_000_000L, "Star B"));
+        films.set(2, film("Peer 2", LocalDate.of(2024, 2, 1), "tamil", null, "Drama", 7.4, 11_000_000.0, 20_000_000.0, 2_000_000L, "Star C"));
+        films.set(3, film("Peer 3", LocalDate.of(2024, 3, 1), "tamil", null, "Comedy", 7.6, 12_000_000.0, 30_000_000.0, 3_000_000L, "Star D"));
+        films.set(4, film("Peer 4", LocalDate.of(2025, 3, 1), "tamil", null, "Action", 8.0, 8_000_000.0, 50_000_000.0, 4_000_000L, "Star E"));
+        movie.setReleaseDate(LocalDate.of(2027, 3, 1));
+
+        RightsValuationReportResponse report = service.buildReport(1L, BudgetCurrency.USD, 8);
+        PeerCohort budget = cohort(report, "SIMILAR_BUDGET");
+
+        assertThat(report.movie().trailerViews()).isEqualTo(3_500_000L);
+        assertThat(budget.metrics()).extracting(MetricComparison::metric)
+                .containsExactlyInAnyOrder("totalVideoViews", "trailerViews");
+        MetricComparison trailer = metric(budget, "trailerViews");
+        assertThat(trailer.percentile()).isEqualTo(75);
+        assertThat(trailer.rank()).isEqualTo(2);
+        assertThat(budget.closestPeers()).extracting(ComparableFilm::totalVideoViews).doesNotContainNull();
+    }
+
+    @Test
     void upcomingMovie_comparesBuzzAtTheSameStageBeforeRelease() {
         movie.setReleaseDate(LocalDate.of(2027, 3, 1)); // 97 days away
         films.remove(0);
@@ -323,13 +346,21 @@ class RightsValuationReportServiceTest {
 
     private static BoxOfficeFilm film(String title, LocalDate date, String language, List<String> languages,
                                       String genre, Double rating, Double budget, Double revenue, String lead) {
+        return film(title, date, language, languages, genre, rating, budget, revenue, null, lead);
+    }
+
+    private static BoxOfficeFilm film(String title, LocalDate date, String language, List<String> languages,
+                                      String genre, Double rating, Double budget, Double revenue, Long trailerViews,
+                                      String lead) {
         return new BoxOfficeFilm(title, date, language, languages == null ? List.of(language) : languages, genre,
-                rating, budget, revenue, null, null, null, null, lead, null, null, null);
+                rating, budget, revenue, trailerViews, null, null, null, null, null, null, null, null, lead, null, null,
+                null);
     }
 
     private static BoxOfficeFilm verdict(BoxOfficeFilm f, String verdict) {
         return new BoxOfficeFilm(f.title(), f.releaseDate(), f.originalLanguage(), f.languages(), f.genre(), f.rating(),
-                f.budget(), f.revenue(), f.screens(), f.runtime(), f.cbfcRating(), f.productionCompanies(),
+                f.budget(), f.revenue(), f.trailerViews(), f.teaserViews(), f.songViews(), f.trailerComments(),
+                f.trailerViewsWeekBefore(), f.screens(), f.runtime(), f.cbfcRating(), f.productionCompanies(),
                 f.leadActor(), f.director(), f.musicDirector(), verdict);
     }
 

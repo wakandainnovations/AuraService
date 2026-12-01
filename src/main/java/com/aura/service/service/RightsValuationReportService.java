@@ -42,15 +42,17 @@ import java.util.stream.Stream;
 /**
  * Builds the {@link RightsValuationReportResponse} for a movie either side of its release.
  *
- * <p><b>Released</b> - the movie's own gross, return on budget and rating are ranked against comparable
- * films from {@code india_movies_data_collection}, and its live social reach against other tracked movies
- * in its language. Trailer/teaser/song view counts are deliberately never surfaced - that data isn't
- * collected consistently across tracked movies, so it would be comparing some movies against nothing.
+ * <p><b>Released</b> - the movie's own gross, return on budget, rating and video reach (trailer, teaser
+ * and song views, trailer comments) are ranked against comparable films from
+ * {@code india_movies_data_collection}, and its live social reach against other tracked movies in its
+ * language. A video metric is only ranked when at least 3 peers have it, so patchy video data shows as
+ * n/a rather than a misleading rank.
  *
  * <p><b>Upcoming</b> - nothing post-release exists yet, so the report rests on what can be shown
  * today: what comparable films and the cast and crew's previous films earned (median gross, hit rate),
- * and its social buzz ranked against tracked movies <em>at the same stage</em> - only their posts up to
- * the same number of days before their own release.
+ * the movie's video views so far ranked against peers' lifetime views (conservative, since peers' totals
+ * include post-release viewing), and its social buzz ranked against tracked movies <em>at the same
+ * stage</em> - only their posts up to the same number of days before their own release.
  *
  * <p><b>Released but not yet in the box-office dataset</b> - same fallback as upcoming: the movie's own
  * gross/rating/trailer numbers don't exist to rank (nothing to blame the movie for - the dataset just
@@ -106,12 +108,26 @@ public class RightsValuationReportService {
             BoxOfficeFilm::returnOnBudget);
     private static final Metric RATING = new Metric("audienceRating", "Audience rating", Unit.RATING,
             BoxOfficeFilm::rating);
+    private static final Metric VIDEO_VIEWS = new Metric("totalVideoViews", "Trailer, teaser & song views",
+            Unit.COUNT, f -> toDouble(f.totalVideoViews()));
+    private static final Metric TRAILER_VIEWS = new Metric("trailerViews", "Trailer views", Unit.COUNT,
+            f -> toDouble(f.trailerViews()));
+    private static final Metric TEASER_VIEWS = new Metric("teaserViews", "Teaser views", Unit.COUNT,
+            f -> toDouble(f.teaserViews()));
+    private static final Metric SONG_VIEWS = new Metric("songViews", "First-song views", Unit.COUNT,
+            f -> toDouble(f.songViews()));
+    private static final Metric TRAILER_WEEK_BEFORE = new Metric("trailerViewsWeekBeforeRelease",
+            "Trailer views, week before release", Unit.COUNT, f -> toDouble(f.trailerViewsWeekBefore()));
+    private static final Metric TRAILER_COMMENTS = new Metric("trailerComments", "Trailer comments", Unit.COUNT,
+            f -> toDouble(f.trailerComments()));
     private static final Metric SCREENS = new Metric("screens", "Release screens", Unit.COUNT,
             f -> f.screens() == null ? null : f.screens().doubleValue());
 
-    private static final List<Metric> RELEASED_METRICS = List.of(GROSS, ROI, RATING, SCREENS);
-    /** Nothing the movie itself has before release - the track record (see collectOutcomePoint) carries it. */
-    private static final List<Metric> UPCOMING_METRICS = List.of();
+    private static final List<Metric> RELEASED_METRICS = List.of(GROSS, ROI, RATING, VIDEO_VIEWS, TRAILER_VIEWS,
+            TEASER_VIEWS, SONG_VIEWS, TRAILER_WEEK_BEFORE, TRAILER_COMMENTS, SCREENS);
+    /** All the movie can have before release. Peers' figures are lifetime totals. */
+    private static final List<Metric> UPCOMING_METRICS =
+            List.of(VIDEO_VIEWS, TRAILER_VIEWS, TEASER_VIEWS, SONG_VIEWS, TRAILER_COMMENTS);
 
     /** Money and count formatting for one report. Ranking never goes through this. */
     record Money(BudgetCurrency currency, UsdInrRate rate) {
@@ -236,6 +252,8 @@ public class RightsValuationReportService {
             notes.add("This movie has not released yet" + (daysToRelease == null ? "" : " (" + daysToRelease
                     + " days to go)") + ". Gross, rating and screen comparisons are replaced by what comparable "
                     + "films and the cast and crew's previous films earned.");
+            notes.add("Peers' video views are lifetime totals that include viewing after their release, so ranking "
+                    + "this movie's views so far against them understates it.");
         } else if (!matched) {
             dataGaps.add("This movie was not found in the box-office dataset, so gross and rating metrics are "
                     + "unavailable; cohorts use the tracked budget and genre only.");
@@ -299,11 +317,12 @@ public class RightsValuationReportService {
                 : row != null ? row.releaseDate() : null;
         if (row == null) {
             return new BoxOfficeFilm(entity.getName(), release, language, languages, genre, null, budget, null,
-                    null, entity.getRuntime(), null, entity.getProductionCompany(),
+                    null, null, null, null, null, null, entity.getRuntime(), null, entity.getProductionCompany(),
                     lead, entity.getDirector(), null, null);
         }
         return new BoxOfficeFilm(entity.getName(), release, language, languages, genre, row.rating(), budget,
-                row.revenue(), row.screens(),
+                row.revenue(), row.trailerViews(), row.teaserViews(), row.songViews(), row.trailerComments(),
+                row.trailerViewsWeekBefore(), row.screens(),
                 row.runtime() != null ? row.runtime() : entity.getRuntime(), row.cbfcRating(),
                 row.productionCompanies() != null ? row.productionCompanies() : entity.getProductionCompany(),
                 lead, row.director() != null ? row.director() : entity.getDirector(), row.musicDirector(),
@@ -445,7 +464,7 @@ public class RightsValuationReportService {
                 .limit(CLOSEST_PEERS)
                 .map(f -> new ComparableFilm(f.title(), f.releaseDate(), titleCase(f.originalLanguage()),
                         round2(money.convert(f.budget())), round2(money.convert(f.revenue())),
-                        round2(f.returnOnBudget()), f.rating(), f.verdict(),
+                        round2(f.returnOnBudget()), f.rating(), f.totalVideoViews(), f.verdict(),
                         subject.revenue() == null || f.revenue() == null ? null : subject.revenue() > f.revenue()))
                 .toList();
         cohorts.add(new PeerCohort(kind, label, criteria, peers.size(), outcomes, comparisons, closest));
@@ -681,7 +700,8 @@ public class RightsValuationReportService {
                 s.cbfcRating(), s.languages().stream().map(RightsValuationReportService::titleCase).toList(),
                 s.screens(), s.productionCompanies(), s.leadActor(), s.director(), s.musicDirector(),
                 round2(money.convert(s.budget())), round2(money.convert(s.revenue())), round2(s.returnOnBudget()),
-                s.rating(), matched);
+                s.rating(), s.trailerViews(), s.teaserViews(), s.songViews(), s.totalVideoViews(),
+                s.trailerComments(), s.trailerViewsWeekBefore(), matched);
     }
 
     // ---- helpers -------------------------------------------------------------------------------
