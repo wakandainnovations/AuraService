@@ -97,26 +97,26 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
            nativeQuery = true)
     int unlinkStaleMentionsByKeyword(@Param("entityId") Long entityId);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE EXISTS " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityId(@Param("entityId") Long entityId);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE EXISTS " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id IN :entityIds)")
     long countByManagedEntityIdIn(@Param("entityIds") List<Long> entityIds);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.sentiment = :sentiment AND EXISTS " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.sentiment = :sentiment AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityIdAndSentiment(@Param("entityId") Long entityId,
                                             @Param("sentiment") Sentiment sentiment);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.postDate >= :start AND m.postDate <= :end AND EXISTS " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.postDate >= :start AND m.postDate <= :end AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityIdAndPostDateBetween(@Param("entityId") Long entityId,
                                                   @Param("start") Instant start,
                                                   @Param("end") Instant end);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.sentiment = :sentiment " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.sentiment = :sentiment " +
             "AND m.postDate >= :start AND m.postDate <= :end AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityIdAndSentimentAndPostDateBetween(@Param("entityId") Long entityId,
@@ -124,43 +124,43 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
                                                               @Param("start") Instant start,
                                                               @Param("end") Instant end);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.postDate > :after AND EXISTS " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.postDate > :after AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityIdAndPostDateAfter(@Param("entityId") Long entityId,
                                                 @Param("after") Instant after);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.sentiment = :sentiment " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.sentiment = :sentiment " +
             "AND m.postDate > :after AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityIdAndSentimentAndPostDateAfter(@Param("entityId") Long entityId,
                                                             @Param("sentiment") Sentiment sentiment,
                                                             @Param("after") Instant after);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.postDate <= :cutoff AND EXISTS " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.postDate <= :cutoff AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityIdAndPostDateLessThanEqual(@Param("entityId") Long entityId,
                                                         @Param("cutoff") Instant cutoff);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.sentiment = :sentiment " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.sentiment = :sentiment " +
             "AND m.postDate <= :cutoff AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countByManagedEntityIdAndSentimentAndPostDateLessThanEqual(@Param("entityId") Long entityId,
                                                                     @Param("sentiment") Sentiment sentiment,
                                                                     @Param("cutoff") Instant cutoff);
 
-    @Query("SELECT DISTINCT m.author FROM Mention m " +
+    @Query("SELECT DISTINCT m.author FROM MentionRecord m " +
             "WHERE m.postDate > :after AND m.author IS NOT NULL AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     List<String> findDistinctAuthorsByEntityIdAndPostDateAfter(
             @Param("entityId") Long entityId, @Param("after") Instant after);
 
-    @Query("SELECT DISTINCT m.author FROM Mention m " +
+    @Query("SELECT DISTINCT m.author FROM MentionRecord m " +
             "WHERE m.postDate <= :cutoff AND m.author IS NOT NULL AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     List<String> findDistinctAuthorsByEntityIdAndPostDateLessThanEqual(
             @Param("entityId") Long entityId, @Param("cutoff") Instant cutoff);
 
-    @Query("SELECT COUNT(m) FROM Mention m WHERE m.sentiment = :sentiment AND EXISTS " +
+    @Query("SELECT COUNT(m) FROM MentionRecord m WHERE m.sentiment = :sentiment AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id IN :entityIds)")
     long countByManagedEntityIdInAndSentiment(@Param("entityIds") List<Long> entityIds,
                                               @Param("sentiment") Sentiment sentiment);
@@ -187,7 +187,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * {@code ReviewAspectBreakdownService} for how that field gets populated. A post not yet classified
      * (category still null) is excluded here, same as {@link #findReviewAspectBreakdownForEntity}.
      */
-    @Query("SELECT m.reviewAspectCategory, COUNT(m) FROM Mention m WHERE m.sentiment = :sentiment " +
+    @Query("SELECT m.reviewAspectCategory, COUNT(m) FROM MentionRecord m WHERE m.sentiment = :sentiment " +
             "AND m.postDate > :after AND m.reviewAspectCategory IS NOT NULL AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId) " +
             "GROUP BY m.reviewAspectCategory ORDER BY COUNT(m) DESC")
@@ -206,7 +206,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     @Query("SELECT COALESCE(MAX(m.id), 0) FROM Mention m")
     long findMaxId();
 
-    @Query("SELECT m.author, m.sentiment, COUNT(m) FROM Mention m " +
+    @Query("SELECT m.author, m.sentiment, COUNT(m) FROM MentionRecord m " +
             "WHERE m.author IN :authors AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId) " +
             "GROUP BY m.author, m.sentiment")
@@ -215,14 +215,14 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
             @Param("authors") Collection<String> authors
     );
 
-    @Query("SELECT m.platform, m.sentiment, COUNT(m) FROM Mention m WHERE EXISTS " +
+    @Query("SELECT m.platform, m.sentiment, COUNT(m) FROM MentionRecord m WHERE EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId) " +
             "GROUP BY m.platform, m.sentiment")
     List<Object[]> countByPlatformForEntity(@Param("entityId") Long entityId);
 
     // x_posts is populated by the ingestion pipeline and has no JPA entity in this service;
     // views_count is X's impression metric. The other platform tables carry no impression data.
-    @Query(value = "SELECT x.id, x.views_count FROM x_posts x WHERE x.id IN (:postIds)",
+    @Query(value = "SELECT x.id, x.views_count FROM x_posts_all x WHERE x.id IN (:postIds)",
            nativeQuery = true)
     List<Object[]> findXPostViewsCounts(@Param("postIds") Collection<String> postIds);
 
@@ -231,19 +231,19 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     // normalized to (id, likes, comments). None of the four tables track a shares/retweet count —
     // GraphSyncServiceImpl reuses its RETWEETED "RT" detection as the shares proxy instead.
 
-    @Query(value = "SELECT x.id, x.likes_count, x.comment_count FROM x_posts x WHERE x.id IN (:postIds)",
+    @Query(value = "SELECT x.id, x.likes_count, x.comment_count FROM x_posts_all x WHERE x.id IN (:postIds)",
            nativeQuery = true)
     List<Object[]> findXPostEngagement(@Param("postIds") Collection<String> postIds);
 
-    @Query(value = "SELECT y.id, y.likes_count, y.reply_count FROM youtube_comments y WHERE y.id IN (:postIds)",
+    @Query(value = "SELECT y.id, y.likes_count, y.reply_count FROM youtube_comments_all y WHERE y.id IN (:postIds)",
            nativeQuery = true)
     List<Object[]> findYoutubeCommentEngagement(@Param("postIds") Collection<String> postIds);
 
-    @Query(value = "SELECT r.id, r.score, r.num_comments FROM reddit_posts r WHERE r.id IN (:postIds)",
+    @Query(value = "SELECT r.id, r.score, r.num_comments FROM reddit_posts_all r WHERE r.id IN (:postIds)",
            nativeQuery = true)
     List<Object[]> findRedditPostEngagement(@Param("postIds") Collection<String> postIds);
 
-    @Query(value = "SELECT i.id, i.like_count, i.comments_count FROM instagram_posts i WHERE i.id IN (:postIds)",
+    @Query(value = "SELECT i.id, i.like_count, i.comments_count FROM instagram_posts_all i WHERE i.id IN (:postIds)",
            nativeQuery = true)
     List<Object[]> findInstagramPostEngagement(@Param("postIds") Collection<String> postIds);
 
@@ -350,13 +350,13 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     @Query("SELECT new com.aura.service.dto.SentimentStats(" +
             "AVG(m.sentimentScore), " +
             "CAST(SUM(CASE WHEN m.sentiment = com.aura.service.enums.Sentiment.POSITIVE THEN 1 ELSE 0 END) AS Double) / COUNT(m)) " +
-            "FROM Mention m WHERE EXISTS (SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
+            "FROM MentionRecord m WHERE EXISTS (SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     Optional<SentimentStats> getSentimentStats(@Param("entityId") Long entityId);
 
     @Query("SELECT new com.aura.service.dto.SentimentStats(" +
             "AVG(m.sentimentScore), " +
             "CAST(SUM(CASE WHEN m.sentiment = com.aura.service.enums.Sentiment.POSITIVE THEN 1 ELSE 0 END) AS Double) / COUNT(m)) " +
-            "FROM Mention m WHERE EXISTS (SELECT e FROM m.managedEntities e WHERE e.id IN :entityIds)")
+            "FROM MentionRecord m WHERE EXISTS (SELECT e FROM m.managedEntities e WHERE e.id IN :entityIds)")
     Optional<SentimentStats> getSentimentStats(@Param("entityIds") List<Long> entityIds);
 
     // Posts attributed to ALL of the given entities: the join table must carry a distinct row linking
@@ -375,8 +375,8 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
 
     @Query(value = "SELECT EXTRACT(HOUR FROM m.post_date) AS hour, " +
             "COUNT(DISTINCT m.author) AS active_users " +
-            "FROM mentions m " +
-            "JOIN mention_entities me ON me.mention_id = m.id " +
+            "FROM mentions_all m " +
+            "JOIN mention_entities_all me ON me.mention_id = m.id " +
             "WHERE me.managed_entity_id = :entityId " +
             "  AND m.post_date >= :startDate " +
             "  AND m.post_date <= :endDate " +
@@ -401,8 +401,8 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     );
 
     @Query(value = "SELECT COUNT(DISTINCT m.author) " +
-            "FROM mentions m " +
-            "JOIN mention_entities me ON me.mention_id = m.id " +
+            "FROM mentions_all m " +
+            "JOIN mention_entities_all me ON me.mention_id = m.id " +
             "WHERE me.managed_entity_id = :entityId " +
             "  AND m.post_date >= :startDate " +
             "  AND m.post_date <= :endDate " +
@@ -428,8 +428,8 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
             "  TO_CHAR(m.post_date AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, " +
             "  EXTRACT(HOUR FROM m.post_date AT TIME ZONE 'UTC') AS hour, " +
             "  COUNT(DISTINCT m.author) AS active_users " +
-            "FROM mentions m " +
-            "JOIN mention_entities me ON me.mention_id = m.id " +
+            "FROM mentions_all m " +
+            "JOIN mention_entities_all me ON me.mention_id = m.id " +
             "WHERE me.managed_entity_id = :entityId " +
             "  AND m.post_date >= :startDate " +
             "  AND m.post_date <= :endDate " +
@@ -462,7 +462,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * the entities is still counted once) - used for the language-wide audience count, where
      * {@code entityIds} is every movie in that language.
      */
-    @Query("SELECT COUNT(DISTINCT m.author) FROM Mention m " +
+    @Query("SELECT COUNT(DISTINCT m.author) FROM MentionRecord m " +
             "WHERE m.author IS NOT NULL AND m.sentimentScore IS NOT NULL AND m.sentimentScore <> 0 " +
             "AND EXISTS (SELECT e FROM m.managedEntities e WHERE e.id IN :entityIds)")
     long countDistinctAuthorsByEntityIdsNonZeroSentiment(@Param("entityIds") List<Long> entityIds);
@@ -475,7 +475,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      */
     @Query("SELECT m.author, COUNT(m), AVG(m.sentimentScore), " +
             "SUM(CASE WHEN m.sentiment = com.aura.service.enums.Sentiment.POSITIVE THEN 1L ELSE 0L END) " +
-            "FROM Mention m " +
+            "FROM MentionRecord m " +
             "WHERE m.author IS NOT NULL AND m.sentimentScore IS NOT NULL AND m.sentimentScore <> 0 " +
             "AND EXISTS (SELECT e FROM m.managedEntities e WHERE e.id IN :entityIds) " +
             "GROUP BY m.author")
@@ -487,7 +487,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * deliberately: a post shared across two of the requested entities must count toward BOTH of
      * their totals here, since each row in the result is a separate movie's own metadata.
      */
-    @Query("SELECT e.id, COUNT(DISTINCT m.author), COUNT(m) FROM Mention m JOIN m.managedEntities e " +
+    @Query("SELECT e.id, COUNT(DISTINCT m.author), COUNT(m) FROM MentionRecord m JOIN m.managedEntities e " +
             "WHERE e.id IN :entityIds " +
             "AND m.author IS NOT NULL AND m.sentimentScore IS NOT NULL AND m.sentimentScore <> 0 " +
             "GROUP BY e.id")
@@ -501,7 +501,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * enough of each row to bucket by cohort and resolve engagement: author, platform, postId, sentiment.
      */
     @Query("SELECT e.id, m.author, m.platform, m.postId, m.sentimentScore, m.sentiment " +
-            "FROM Mention m JOIN m.managedEntities e " +
+            "FROM MentionRecord m JOIN m.managedEntities e " +
             "WHERE e.id IN :entityIds AND m.postDate >= :startDate AND m.postDate <= :endDate")
     List<Object[]> findMentionEngagementInputsForEntities(
             @Param("entityIds") List<Long> entityIds,
@@ -523,30 +523,30 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     @Query(value = "SELECT region, COUNT(*) AS buzz FROM ( " +
             "  SELECT COALESCE((SELECT ro.new_category FROM region_overrides ro " +
             "    WHERE ro.mention_id = m.id ORDER BY ro.created_at DESC LIMIT 1), x.predicted_region) AS region " +
-            "    FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT ro.new_category FROM region_overrides ro " +
             "    WHERE ro.mention_id = m.id ORDER BY ro.created_at DESC LIMIT 1), y.predicted_region) AS region " +
-            "    FROM youtube_comments y " +
-            "    JOIN mentions m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM youtube_comments_all y " +
+            "    JOIN mentions_all m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT ro.new_category FROM region_overrides ro " +
             "    WHERE ro.mention_id = m.id ORDER BY ro.created_at DESC LIMIT 1), r.predicted_region) AS region " +
-            "    FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT ro.new_category FROM region_overrides ro " +
             "    WHERE ro.mention_id = m.id ORDER BY ro.created_at DESC LIMIT 1), i.predicted_region) AS region " +
-            "    FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             ") regions " +
             "WHERE region IS NOT NULL AND LOWER(region) <> 'irrelevant' " +
@@ -563,11 +563,11 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
             "(SELECT ro.new_category FROM region_overrides ro WHERE ro.mention_id = :mentionId " +
             "  ORDER BY ro.created_at DESC LIMIT 1), " +
             "x.predicted_region, y.predicted_region, r.predicted_region, i.predicted_region) " +
-            "FROM mentions m " +
-            "LEFT JOIN x_posts x ON x.id = m.post_id AND m.platform = 'X' " +
-            "LEFT JOIN youtube_comments y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
-            "LEFT JOIN reddit_posts r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
-            "LEFT JOIN instagram_posts i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
+            "FROM mentions_all m " +
+            "LEFT JOIN x_posts_all x ON x.id = m.post_id AND m.platform = 'X' " +
+            "LEFT JOIN youtube_comments_all y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
+            "LEFT JOIN reddit_posts_all r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
+            "LEFT JOIN instagram_posts_all i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
             "WHERE m.id = :mentionId",
             nativeQuery = true)
     String findCurrentRegion(@Param("mentionId") Long mentionId);
@@ -579,24 +579,24 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * join-back-via-{@code post_id}+{@code platform} pattern as {@link #findRegionBuzzForEntity}.
      */
     @Query(value = "SELECT is_promotional, COUNT(*) AS cnt FROM ( " +
-            "  SELECT x.is_promotional FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT x.is_promotional FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
-            "  SELECT y.is_promotional FROM youtube_comments y " +
-            "    JOIN mentions m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT y.is_promotional FROM youtube_comments_all y " +
+            "    JOIN mentions_all m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
-            "  SELECT r.is_promotional FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT r.is_promotional FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
-            "  SELECT i.is_promotional FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT i.is_promotional FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             ") flags " +
             "GROUP BY is_promotional",
@@ -620,30 +620,30 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     @Query(value = "SELECT author_type, COUNT(*) AS cnt FROM ( " +
             "  SELECT COALESCE((SELECT ato.new_category FROM author_type_overrides ato " +
             "    WHERE ato.mention_id = m.id ORDER BY ato.created_at DESC LIMIT 1), x.author_type) AS author_type " +
-            "    FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT ato.new_category FROM author_type_overrides ato " +
             "    WHERE ato.mention_id = m.id ORDER BY ato.created_at DESC LIMIT 1), y.author_type) AS author_type " +
-            "    FROM youtube_comments y " +
-            "    JOIN mentions m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM youtube_comments_all y " +
+            "    JOIN mentions_all m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT ato.new_category FROM author_type_overrides ato " +
             "    WHERE ato.mention_id = m.id ORDER BY ato.created_at DESC LIMIT 1), r.author_type) AS author_type " +
-            "    FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT ato.new_category FROM author_type_overrides ato " +
             "    WHERE ato.mention_id = m.id ORDER BY ato.created_at DESC LIMIT 1), i.author_type) AS author_type " +
-            "    FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             ") types " +
             "WHERE author_type IS NOT NULL AND LOWER(author_type) <> 'irrelevant' " +
@@ -662,11 +662,11 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
             "(SELECT ato.new_category FROM author_type_overrides ato WHERE ato.mention_id = :mentionId " +
             "  ORDER BY ato.created_at DESC LIMIT 1), " +
             "x.author_type, y.author_type, r.author_type, i.author_type) " +
-            "FROM mentions m " +
-            "LEFT JOIN x_posts x ON x.id = m.post_id AND m.platform = 'X' " +
-            "LEFT JOIN youtube_comments y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
-            "LEFT JOIN reddit_posts r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
-            "LEFT JOIN instagram_posts i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
+            "FROM mentions_all m " +
+            "LEFT JOIN x_posts_all x ON x.id = m.post_id AND m.platform = 'X' " +
+            "LEFT JOIN youtube_comments_all y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
+            "LEFT JOIN reddit_posts_all r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
+            "LEFT JOIN instagram_posts_all i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
             "WHERE m.id = :mentionId",
             nativeQuery = true)
     String findCurrentAuthorType(@Param("mentionId") Long mentionId);
@@ -684,30 +684,30 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     @Query(value = "SELECT content_intent, COUNT(*) AS cnt FROM ( " +
             "  SELECT COALESCE((SELECT cio.new_category FROM content_intent_overrides cio " +
             "    WHERE cio.mention_id = m.id ORDER BY cio.created_at DESC LIMIT 1), x.content_intent) AS content_intent " +
-            "    FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT cio.new_category FROM content_intent_overrides cio " +
             "    WHERE cio.mention_id = m.id ORDER BY cio.created_at DESC LIMIT 1), y.content_intent) AS content_intent " +
-            "    FROM youtube_comments y " +
-            "    JOIN mentions m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM youtube_comments_all y " +
+            "    JOIN mentions_all m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT cio.new_category FROM content_intent_overrides cio " +
             "    WHERE cio.mention_id = m.id ORDER BY cio.created_at DESC LIMIT 1), r.content_intent) AS content_intent " +
-            "    FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT cio.new_category FROM content_intent_overrides cio " +
             "    WHERE cio.mention_id = m.id ORDER BY cio.created_at DESC LIMIT 1), i.content_intent) AS content_intent " +
-            "    FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  ) intents " +
             "WHERE content_intent IS NOT NULL AND LOWER(content_intent) <> 'irrelevant' " +
@@ -724,11 +724,11 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
             "(SELECT cio.new_category FROM content_intent_overrides cio WHERE cio.mention_id = :mentionId " +
             "  ORDER BY cio.created_at DESC LIMIT 1), " +
             "x.content_intent, y.content_intent, r.content_intent, i.content_intent) " +
-            "FROM mentions m " +
-            "LEFT JOIN x_posts x ON x.id = m.post_id AND m.platform = 'X' " +
-            "LEFT JOIN youtube_comments y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
-            "LEFT JOIN reddit_posts r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
-            "LEFT JOIN instagram_posts i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
+            "FROM mentions_all m " +
+            "LEFT JOIN x_posts_all x ON x.id = m.post_id AND m.platform = 'X' " +
+            "LEFT JOIN youtube_comments_all y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
+            "LEFT JOIN reddit_posts_all r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
+            "LEFT JOIN instagram_posts_all i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
             "WHERE m.id = :mentionId",
             nativeQuery = true)
     String findCurrentContentIntent(@Param("mentionId") Long mentionId);
@@ -741,7 +741,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * {@link #findRegionBuzzForEntity}.
      */
     /** Unique posters across an entity's whole history (no date/language/industry/state filter) — Reach panel. */
-    @Query("SELECT COUNT(DISTINCT m.author) FROM Mention m WHERE m.author IS NOT NULL AND EXISTS " +
+    @Query("SELECT COUNT(DISTINCT m.author) FROM MentionRecord m WHERE m.author IS NOT NULL AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     long countDistinctAuthorsByEntityId(@Param("entityId") Long entityId);
 
@@ -760,19 +760,19 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * included, matching {@link #findTotalViewsForEntity}'s convention.
      */
     @Query(value = "SELECT COUNT(DISTINCT author) FROM ( " +
-            "  SELECT x.author AS author FROM x_posts x " +
+            "  SELECT x.author AS author FROM x_posts_all x " +
             "    JOIN entity_keywords ek ON lower(x.keyword) = lower(ek.keyword) " +
             "    WHERE ek.entity_id = :entityId AND x.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
-            "  SELECT y.author FROM youtube_comments y " +
+            "  SELECT y.author FROM youtube_comments_all y " +
             "    JOIN entity_keywords ek ON lower(y.keyword) = lower(ek.keyword) " +
             "    WHERE ek.entity_id = :entityId AND y.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
-            "  SELECT r.author FROM reddit_posts r " +
+            "  SELECT r.author FROM reddit_posts_all r " +
             "    JOIN entity_keywords ek ON lower(r.keyword) = lower(ek.keyword) " +
             "    WHERE ek.entity_id = :entityId AND r.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
-            "  SELECT i.author FROM instagram_posts i " +
+            "  SELECT i.author FROM instagram_posts_all i " +
             "    JOIN entity_keywords ek ON lower(i.keyword) = lower(ek.keyword) " +
             "    WHERE ek.entity_id = :entityId AND i.author_type IS DISTINCT FROM 'irrelevant' " +
             "  ) authors",
@@ -797,27 +797,27 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * keyword collision) — rows with a NULL {@code author_type} (not yet classified) are still included.
      */
     @Query(value = "SELECT COALESCE(SUM(v.views), 0) FROM ( " +
-            "  SELECT x.views_count AS views FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT x.views_count AS views FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId AND x.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
-            "  SELECT MAX(r.subreddit_subscribers) AS views FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT MAX(r.subreddit_subscribers) AS views FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId AND r.author_type IS DISTINCT FROM 'irrelevant' " +
             "    GROUP BY r.community_name " +
             "  UNION ALL " +
             "  SELECT COALESCE(NULLIF(i.views, 0), COALESCE(i.like_count, 0) + COALESCE(i.comments_count, 0)) AS views " +
-            "    FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId AND i.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
             "  SELECT yv.view_count AS views FROM ( " +
-            "    SELECT DISTINCT yc.video_id FROM youtube_comments yc " +
-            "      JOIN mentions m ON m.post_id = yc.id AND m.platform = 'YOUTUBE' " +
-            "      JOIN mention_entities me ON me.mention_id = m.id " +
+            "    SELECT DISTINCT yc.video_id FROM youtube_comments_all yc " +
+            "      JOIN mentions_all m ON m.post_id = yc.id AND m.platform = 'YOUTUBE' " +
+            "      JOIN mention_entities_all me ON me.mention_id = m.id " +
             "      WHERE me.managed_entity_id = :entityId AND yc.author_type IS DISTINCT FROM 'irrelevant' " +
             "  ) ev " +
             "  JOIN (SELECT video_id, MAX(view_count) AS view_count FROM youtube_videos GROUP BY video_id) yv " +
@@ -847,22 +847,22 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * inherit its lag - see {@code SituationRecommendationService}'s own javadoc.
      */
     @Query(value = "SELECT COUNT(*) FROM ( " +
-            "  SELECT x.id FROM x_posts x " +
+            "  SELECT x.id FROM x_posts_all x " +
             "    WHERE x.created_at > :after AND x.author_type IS DISTINCT FROM 'irrelevant' " +
             "    AND EXISTS (SELECT 1 FROM entity_keywords ek WHERE ek.entity_id = :entityId " +
             "      AND LOWER(ek.keyword) = LOWER(x.keyword)) " +
             "  UNION ALL " +
-            "  SELECT y.id FROM youtube_comments y " +
+            "  SELECT y.id FROM youtube_comments_all y " +
             "    WHERE y.published_at > :after AND y.author_type IS DISTINCT FROM 'irrelevant' " +
             "    AND EXISTS (SELECT 1 FROM entity_keywords ek WHERE ek.entity_id = :entityId " +
             "      AND LOWER(ek.keyword) = LOWER(y.keyword)) " +
             "  UNION ALL " +
-            "  SELECT i.id FROM instagram_posts i " +
+            "  SELECT i.id FROM instagram_posts_all i " +
             "    WHERE i.timestamp > :after AND i.author_type IS DISTINCT FROM 'irrelevant' " +
             "    AND EXISTS (SELECT 1 FROM entity_keywords ek WHERE ek.entity_id = :entityId " +
             "      AND LOWER(ek.keyword) = LOWER(i.keyword)) " +
             "  UNION ALL " +
-            "  SELECT r.id FROM reddit_posts r " +
+            "  SELECT r.id FROM reddit_posts_all r " +
             "    WHERE r.created_at > :after AND r.author_type IS DISTINCT FROM 'irrelevant' " +
             "    AND EXISTS (SELECT 1 FROM entity_keywords ek WHERE ek.entity_id = :entityId " +
             "      AND LOWER(ek.keyword) = LOWER(r.keyword)) " +
@@ -876,28 +876,28 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * any platform (or no views yet) is simply absent from the result, not returned as a zero row.
      */
     @Query(value = "SELECT entity_id, SUM(views) FROM ( " +
-            "  SELECT me.managed_entity_id AS entity_id, x.views_count AS views FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT me.managed_entity_id AS entity_id, x.views_count AS views FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id IN (:entityIds) AND x.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
-            "  SELECT me.managed_entity_id AS entity_id, MAX(r.subreddit_subscribers) AS views FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "  SELECT me.managed_entity_id AS entity_id, MAX(r.subreddit_subscribers) AS views FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id IN (:entityIds) AND r.author_type IS DISTINCT FROM 'irrelevant' " +
             "    GROUP BY me.managed_entity_id, r.community_name " +
             "  UNION ALL " +
             "  SELECT me.managed_entity_id AS entity_id, " +
             "    COALESCE(NULLIF(i.views, 0), COALESCE(i.like_count, 0) + COALESCE(i.comments_count, 0)) AS views " +
-            "    FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id IN (:entityIds) AND i.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
             "  SELECT ev.managed_entity_id AS entity_id, yv.view_count AS views FROM ( " +
-            "    SELECT DISTINCT me.managed_entity_id, yc.video_id FROM youtube_comments yc " +
-            "      JOIN mentions m ON m.post_id = yc.id AND m.platform = 'YOUTUBE' " +
-            "      JOIN mention_entities me ON me.mention_id = m.id " +
+            "    SELECT DISTINCT me.managed_entity_id, yc.video_id FROM youtube_comments_all yc " +
+            "      JOIN mentions_all m ON m.post_id = yc.id AND m.platform = 'YOUTUBE' " +
+            "      JOIN mention_entities_all me ON me.mention_id = m.id " +
             "      WHERE me.managed_entity_id IN (:entityIds) AND yc.author_type IS DISTINCT FROM 'irrelevant' " +
             "  ) ev " +
             "  JOIN (SELECT video_id, MAX(view_count) AS view_count FROM youtube_videos GROUP BY video_id) yv " +
@@ -927,7 +927,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * comparable, higher-viewed movie's viral-seed accounts down to genuinely new outreach prospects -
      * ones who haven't already engaged with this movie.
      */
-    @Query("SELECT COUNT(m) > 0 FROM Mention m WHERE LOWER(m.author) = LOWER(:author) AND EXISTS " +
+    @Query("SELECT COUNT(m) > 0 FROM MentionRecord m WHERE LOWER(m.author) = LOWER(:author) AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId)")
     boolean existsByManagedEntityIdAndAuthorIgnoreCase(
             @Param("entityId") Long entityId, @Param("author") String author);
@@ -981,7 +981,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
 
     /** Instagram's views column, falling back to like_count + comments_count when NULL/0 (photo posts). */
     @Query(value = "SELECT i.id, COALESCE(NULLIF(i.views, 0), COALESCE(i.like_count, 0) + COALESCE(i.comments_count, 0)) " +
-            "FROM instagram_posts i WHERE i.id IN (:postIds)", nativeQuery = true)
+            "FROM instagram_posts_all i WHERE i.id IN (:postIds)", nativeQuery = true)
     List<Object[]> findInstagramPostViews(@Param("postIds") Collection<String> postIds);
 
     /**
@@ -989,7 +989,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * the closest available proxy, same as findTotalViewsForEntity - every post in the same subreddit
      * shows the same figure.
      */
-    @Query(value = "SELECT r.id, r.subreddit_subscribers FROM reddit_posts r WHERE r.id IN (:postIds)",
+    @Query(value = "SELECT r.id, r.subreddit_subscribers FROM reddit_posts_all r WHERE r.id IN (:postIds)",
            nativeQuery = true)
     List<Object[]> findRedditPostViews(@Param("postIds") Collection<String> postIds);
 
@@ -998,7 +998,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * every comment under the same video shows that video's view_count - same per-video (not
      * per-comment) attribution findTotalViewsForEntity uses.
      */
-    @Query(value = "SELECT yc.id, yv.view_count FROM youtube_comments yc " +
+    @Query(value = "SELECT yc.id, yv.view_count FROM youtube_comments_all yc " +
             "JOIN (SELECT video_id, MAX(view_count) AS view_count FROM youtube_videos GROUP BY video_id) yv " +
             "ON yv.video_id = yc.video_id WHERE yc.id IN (:postIds)", nativeQuery = true)
     List<Object[]> findYoutubePostViews(@Param("postIds") Collection<String> postIds);
@@ -1011,30 +1011,30 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     @Query(value = "SELECT topic_category, COUNT(*) AS cnt FROM ( " +
             "  SELECT COALESCE((SELECT tco.new_category FROM topic_category_overrides tco " +
             "    WHERE tco.mention_id = m.id ORDER BY tco.created_at DESC LIMIT 1), x.topic_category) AS topic_category " +
-            "    FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT tco.new_category FROM topic_category_overrides tco " +
             "    WHERE tco.mention_id = m.id ORDER BY tco.created_at DESC LIMIT 1), y.topic_category) AS topic_category " +
-            "    FROM youtube_comments y " +
-            "    JOIN mentions m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM youtube_comments_all y " +
+            "    JOIN mentions_all m ON m.post_id = y.id AND m.platform = 'YOUTUBE' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT tco.new_category FROM topic_category_overrides tco " +
             "    WHERE tco.mention_id = m.id ORDER BY tco.created_at DESC LIMIT 1), r.topic_category) AS topic_category " +
-            "    FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             "  UNION ALL " +
             "  SELECT COALESCE((SELECT tco.new_category FROM topic_category_overrides tco " +
             "    WHERE tco.mention_id = m.id ORDER BY tco.created_at DESC LIMIT 1), i.topic_category) AS topic_category " +
-            "    FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId " +
             ") topics " +
             "WHERE topic_category IS NOT NULL AND LOWER(topic_category) <> 'irrelevant' " +
@@ -1051,11 +1051,11 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
             "(SELECT tco.new_category FROM topic_category_overrides tco WHERE tco.mention_id = :mentionId " +
             "  ORDER BY tco.created_at DESC LIMIT 1), " +
             "x.topic_category, y.topic_category, r.topic_category, i.topic_category) " +
-            "FROM mentions m " +
-            "LEFT JOIN x_posts x ON x.id = m.post_id AND m.platform = 'X' " +
-            "LEFT JOIN youtube_comments y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
-            "LEFT JOIN reddit_posts r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
-            "LEFT JOIN instagram_posts i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
+            "FROM mentions_all m " +
+            "LEFT JOIN x_posts_all x ON x.id = m.post_id AND m.platform = 'X' " +
+            "LEFT JOIN youtube_comments_all y ON y.id = m.post_id AND m.platform = 'YOUTUBE' " +
+            "LEFT JOIN reddit_posts_all r ON r.id = m.post_id AND m.platform = 'REDDIT' " +
+            "LEFT JOIN instagram_posts_all i ON i.id = m.post_id AND m.platform = 'INSTAGRAM' " +
             "WHERE m.id = :mentionId",
             nativeQuery = true)
     String findCurrentTopicCategory(@Param("mentionId") Long mentionId);
@@ -1079,7 +1079,7 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * platform) and excludes posts not yet classified, same NULL-exclusion convention as the topic-category
      * query.
      */
-    @Query("SELECT m.reviewAspectCategory, COUNT(m), AVG(m.sentimentScore) FROM Mention m " +
+    @Query("SELECT m.reviewAspectCategory, COUNT(m), AVG(m.sentimentScore) FROM MentionRecord m " +
             "WHERE m.reviewAspectCategory IS NOT NULL AND EXISTS " +
             "(SELECT e FROM m.managedEntities e WHERE e.id = :entityId) " +
             "GROUP BY m.reviewAspectCategory")
@@ -1093,8 +1093,8 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
      * {@code ReviewAspectBreakdownService}'s posts-per-day figure for each aspect.
      */
     @Query(value = "SELECT m.review_aspect_category, MODE() WITHIN GROUP (ORDER BY m.sentiment), " +
-            "MIN(m.post_date), MAX(m.post_date) FROM mentions m " +
-            "JOIN mention_entities me ON me.mention_id = m.id " +
+            "MIN(m.post_date), MAX(m.post_date) FROM mentions_all m " +
+            "JOIN mention_entities_all me ON me.mention_id = m.id " +
             "WHERE me.managed_entity_id = :entityId AND m.review_aspect_category IS NOT NULL " +
             "GROUP BY m.review_aspect_category",
             nativeQuery = true)
@@ -1120,33 +1120,33 @@ public interface MentionRepository extends JpaRepository<Mention, Long> {
     @Query(value = "SELECT category, SUM(views) AS total_views, SUM(likes) AS total_likes, " +
             "SUM(comments) AS total_comments FROM ( " +
             "  SELECT m.review_aspect_category AS category, x.views_count AS views, " +
-            "    x.likes_count AS likes, x.comment_count AS comments FROM x_posts x " +
-            "    JOIN mentions m ON m.post_id = x.id AND m.platform = 'X' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    x.likes_count AS likes, x.comment_count AS comments FROM x_posts_all x " +
+            "    JOIN mentions_all m ON m.post_id = x.id AND m.platform = 'X' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId AND m.review_aspect_category IS NOT NULL " +
             "      AND x.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
             "  SELECT m.review_aspect_category AS category, MAX(r.subreddit_subscribers) AS views, " +
-            "    SUM(r.score) AS likes, SUM(r.num_comments) AS comments FROM reddit_posts r " +
-            "    JOIN mentions m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    SUM(r.score) AS likes, SUM(r.num_comments) AS comments FROM reddit_posts_all r " +
+            "    JOIN mentions_all m ON m.post_id = r.id AND m.platform = 'REDDIT' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId AND m.review_aspect_category IS NOT NULL " +
             "      AND r.author_type IS DISTINCT FROM 'irrelevant' " +
             "    GROUP BY m.review_aspect_category, r.community_name " +
             "  UNION ALL " +
             "  SELECT m.review_aspect_category AS category, " +
             "    COALESCE(NULLIF(i.views, 0), COALESCE(i.like_count, 0) + COALESCE(i.comments_count, 0)) AS views, " +
-            "    i.like_count AS likes, i.comments_count AS comments FROM instagram_posts i " +
-            "    JOIN mentions m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
-            "    JOIN mention_entities me ON me.mention_id = m.id " +
+            "    i.like_count AS likes, i.comments_count AS comments FROM instagram_posts_all i " +
+            "    JOIN mentions_all m ON m.post_id = i.id AND m.platform = 'INSTAGRAM' " +
+            "    JOIN mention_entities_all me ON me.mention_id = m.id " +
             "    WHERE me.managed_entity_id = :entityId AND m.review_aspect_category IS NOT NULL " +
             "      AND i.author_type IS DISTINCT FROM 'irrelevant' " +
             "  UNION ALL " +
             "  SELECT ev.category AS category, yv.view_count AS views, ev.likes AS likes, ev.comments AS comments FROM ( " +
             "    SELECT m.review_aspect_category AS category, yc.video_id AS video_id, " +
-            "      SUM(yc.likes_count) AS likes, SUM(yc.reply_count) AS comments FROM youtube_comments yc " +
-            "      JOIN mentions m ON m.post_id = yc.id AND m.platform = 'YOUTUBE' " +
-            "      JOIN mention_entities me ON me.mention_id = m.id " +
+            "      SUM(yc.likes_count) AS likes, SUM(yc.reply_count) AS comments FROM youtube_comments_all yc " +
+            "      JOIN mentions_all m ON m.post_id = yc.id AND m.platform = 'YOUTUBE' " +
+            "      JOIN mention_entities_all me ON me.mention_id = m.id " +
             "      WHERE me.managed_entity_id = :entityId AND m.review_aspect_category IS NOT NULL " +
             "        AND yc.author_type IS DISTINCT FROM 'irrelevant' " +
             "      GROUP BY m.review_aspect_category, yc.video_id " +

@@ -131,7 +131,7 @@ class CommandCenterSummaryServiceVsYesterdayGuardTest {
         SentimentDeltaResponse sentimentDelta;
 
         StubDashboardService() {
-            super(null, null, null, null, null, null);
+            super(null, null, null, null, null, null, null);
         }
 
         @Override

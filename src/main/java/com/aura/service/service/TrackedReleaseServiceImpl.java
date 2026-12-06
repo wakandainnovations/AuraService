@@ -36,13 +36,16 @@ public class TrackedReleaseServiceImpl implements TrackedReleaseService {
     static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final String POSTER_BASE = "https://image.tmdb.org/t/p/w92";
 
-    /** Platform key in the response -> collector table (all keyed by an `entity` column). */
+    /**
+     * Platform key in the response -> collector table (all keyed by an `entity` column). The post tables are
+     * read through their *_all views, so posts moved to history after 28 days are still counted.
+     */
     static final Map<String, String> USAGE_TABLES = new LinkedHashMap<>();
     static {
-        USAGE_TABLES.put("x", "x_posts");
-        USAGE_TABLES.put("instagram", "instagram_posts");
-        USAGE_TABLES.put("reddit", "reddit_posts");
-        USAGE_TABLES.put("youtubeComments", "youtube_comments");
+        USAGE_TABLES.put("x", "x_posts_all");
+        USAGE_TABLES.put("instagram", "instagram_posts_all");
+        USAGE_TABLES.put("reddit", "reddit_posts_all");
+        USAGE_TABLES.put("youtubeComments", "youtube_comments_all");
         USAGE_TABLES.put("youtubeVideos", "youtube_videos");
     }
 

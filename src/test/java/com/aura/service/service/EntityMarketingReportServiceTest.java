@@ -340,7 +340,7 @@ class EntityMarketingReportServiceTest {
         int getEntityStatsCalls;
 
         StubDashboardService() {
-            super(null, null, null, null, null, null);
+            super(null, null, null, null, null, null, null);
         }
 
         @Override

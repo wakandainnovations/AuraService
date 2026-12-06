@@ -7,7 +7,7 @@ import com.aura.service.dto.DayOfWeekEngagement;
 import com.aura.service.dto.HourOfDayEngagement;
 import com.aura.service.dto.RecommendedTimeSlot;
 import com.aura.service.entity.ManagedEntity;
-import com.aura.service.entity.Mention;
+import com.aura.service.entity.MentionRecord;
 import com.aura.service.enums.CohortGroupBy;
 import com.aura.service.enums.Platform;
 import com.aura.service.enums.Sentiment;
@@ -45,6 +45,7 @@ public class AudiencePatternServiceImpl implements AudiencePatternService {
 
     private final ManagedEntityRepository entityRepository;
     private final MentionRepository mentionRepository;
+    private final com.aura.service.repository.MentionRecordRepository mentionRecordRepository;
     private final EntityAccessService entityAccessService;
     private final MentionEngagementResolver engagementResolver;
 
@@ -65,13 +66,13 @@ public class AudiencePatternServiceImpl implements AudiencePatternService {
         }
 
         List<Long> entityIds = movies.stream().map(ManagedEntity::getId).toList();
-        List<Mention> mentions = mentionRepository.findByEntityIdsAndDateRange(
+        List<MentionRecord> mentions = mentionRecordRepository.findByEntityIdsAndDateRange(
                 entityIds, effectiveFrom(from), effectiveTo(to));
 
         Map<Platform, List<String>> postIdsByPlatform = mentions.stream()
                 .filter(m -> m.getPostId() != null)
-                .collect(Collectors.groupingBy(Mention::getPlatform,
-                        Collectors.mapping(Mention::getPostId, Collectors.toList())));
+                .collect(Collectors.groupingBy(MentionRecord::getPlatform,
+                        Collectors.mapping(MentionRecord::getPostId, Collectors.toList())));
         Map<String, long[]> engagementByPostId = engagementResolver.resolve(postIdsByPlatform);
 
         Map<Integer, Bucket> byHour = new TreeMap<>();
@@ -82,7 +83,7 @@ public class AudiencePatternServiceImpl implements AudiencePatternService {
         long totalLikes = 0;
         long totalComments = 0;
 
-        for (Mention mention : mentions) {
+        for (MentionRecord mention : mentions) {
             OffsetDateTime postTime = mention.getPostDate().atOffset(ZoneOffset.UTC);
             int hour = postTime.getHour();
             DayOfWeek day = postTime.getDayOfWeek();

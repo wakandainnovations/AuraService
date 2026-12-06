@@ -24,12 +24,12 @@ public class SocialReachLookupImpl implements SocialReachLookup {
             "    COALESCE(SUM(COALESCE(x.likes_count, y.likes_count, GREATEST(r.score, 0), i.like_count)), 0)," +
             "    COALESCE(SUM(COALESCE(x.comment_count, y.reply_count, r.num_comments, i.comments_count)), 0)," +
             "    COALESCE(SUM(COALESCE(x.shares_count, i.reshare_count)), 0)" +
-            " FROM mention_entities me" +
-            " JOIN mentions m ON m.id = me.mention_id" +
-            " LEFT JOIN x_posts x ON m.platform = 'X' AND x.id = m.post_id" +
-            " LEFT JOIN youtube_comments y ON m.platform = 'YOUTUBE' AND y.id = m.post_id" +
-            " LEFT JOIN reddit_posts r ON m.platform = 'REDDIT' AND r.id = m.post_id" +
-            " LEFT JOIN instagram_posts i ON m.platform = 'INSTAGRAM' AND i.id = m.post_id" +
+            " FROM mention_entities_all me" +
+            " JOIN mentions_all m ON m.id = me.mention_id" +
+            " LEFT JOIN x_posts_all x ON m.platform = 'X' AND x.id = m.post_id" +
+            " LEFT JOIN youtube_comments_all y ON m.platform = 'YOUTUBE' AND y.id = m.post_id" +
+            " LEFT JOIN reddit_posts_all r ON m.platform = 'REDDIT' AND r.id = m.post_id" +
+            " LEFT JOIN instagram_posts_all i ON m.platform = 'INSTAGRAM' AND i.id = m.post_id" +
             " WHERE me.managed_entity_id IN (:entityIds)%s" +
             " GROUP BY me.managed_entity_id, m.platform";
 

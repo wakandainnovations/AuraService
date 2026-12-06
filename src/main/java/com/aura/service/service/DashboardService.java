@@ -5,6 +5,8 @@ import com.aura.service.entity.Checkpoint;
 import com.aura.service.entity.CrisisPlan;
 import com.aura.service.entity.ManagedEntity;
 import com.aura.service.entity.Mention;
+import com.aura.service.entity.MentionRecord;
+import com.aura.service.entity.MentionView;
 import com.aura.service.entity.ReplyDraft;
 import com.aura.service.enums.Platform;
 import com.aura.service.enums.ReviewAspectCategory;
@@ -39,6 +41,8 @@ public class DashboardService {
             List.of("draft-reply", "escalate", "mobilize", "report-abuse");
 
     private final MentionRepository mentionRepository;
+    // all-time reads (live + archived posts) for the stats and trends computed here
+    private final com.aura.service.repository.MentionRecordRepository mentionRecordRepository;
     private final ManagedEntityRepository entityRepository;
     private final ReplyDraftRepository replyDraftRepository;
     private final CrisisPlanRepository crisisPlanRepository;
@@ -65,7 +69,7 @@ public class DashboardService {
     public EntityStatsResponse getClusterStats(List<Long> entityIds) {
         double totalSentiment = 0.0;
         double overallSentiment = 0.0;
-        List<Mention> mentions = mentionRepository.findIntersectionOfMentions(entityIds, entityIds.size());
+        List<MentionRecord> mentions = mentionRecordRepository.findIntersectionOfMentions(entityIds, entityIds.size());
 
         long totalMentions = mentions.size();
         long positiveMentions = mentions.stream().filter(m -> m.getSentiment() == Sentiment.POSITIVE).count();
@@ -165,7 +169,7 @@ public class DashboardService {
             ManagedEntity entity = entityRepository.findById(currentEntityId)
                     .orElseThrow(() -> new RuntimeException("Entity not found with id: " + currentEntityId));
 
-            List<Mention> mentions = mentionRepository.findByEntityIdsAndDateRange(
+            List<MentionRecord> mentions = mentionRecordRepository.findByEntityIdsAndDateRange(
                     Collections.singletonList(currentEntityId),
                     startDate,
                     endDate
@@ -204,7 +208,7 @@ public class DashboardService {
     }
     
     private List<TimeSeriesData> aggregateMentionsByPeriod(
-            List<Mention> mentions,
+            List<? extends MentionView> mentions,
             TimePeriod period,
             Instant startDate,
             Instant endDate
@@ -220,7 +224,7 @@ public class DashboardService {
             current = incrementByPeriod(current, period);
         }
         
-        for (Mention mention : mentions) {
+        for (MentionView mention : mentions) {
             String dateKey = formatDate(mention.getPostDate(), formatter);
             TimeSeriesData data = dataMap.get(dateKey);
             if (data != null) {
@@ -283,7 +287,7 @@ public class DashboardService {
             ManagedEntity entity = entityRepository.findById(currentEntityId)
                     .orElseThrow(() -> new RuntimeException("Entity not found with id: " + currentEntityId));
 
-            List<Mention> mentions = mentionRepository.findByEntityIdsAndDateRange(
+            List<MentionRecord> mentions = mentionRecordRepository.findByEntityIdsAndDateRange(
                     Collections.singletonList(currentEntityId),
                     rangeStartInstant,
                     rangeEndInstant
@@ -328,7 +332,7 @@ public class DashboardService {
     }
 
     private List<TimeSeriesData> aggregateMentionsByGranularity(
-            List<Mention> mentions,
+            List<? extends MentionView> mentions,
             Granularity granularity,
             Instant startDate,
             Instant endDate
@@ -344,7 +348,7 @@ public class DashboardService {
             current = incrementByGranularity(current, granularity);
         }
 
-        for (Mention mention : mentions) {
+        for (MentionView mention : mentions) {
             String dateKey = formatDate(mention.getPostDate(), formatter);
             TimeSeriesData data = dataMap.get(dateKey);
             if (data != null) {
@@ -579,10 +583,10 @@ public class DashboardService {
     }
 
     public Map<String, Map<String, Long>> getPlatformMentionsForCluster(List<Long> entityIds) {
-        List<Mention> mentions = mentionRepository.findUnionOfMentions(entityIds);
+        List<MentionRecord> mentions = mentionRecordRepository.findUnionOfMentions(entityIds);
 
         Map<String, Map<String, Long>> platformCounts = new HashMap<>();
-        for (Mention mention : mentions) {
+        for (MentionRecord mention : mentions) {
             platformCounts.computeIfAbsent(mention.getPlatform().name(), k -> new HashMap<>())
                          .merge(mention.getSentiment().name(), 1L, Long::sum);
         }

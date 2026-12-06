@@ -42,7 +42,7 @@ class SentimentDeltaTest {
         mentionRepository = mock(MentionRepository.class);
         checkpointRepository = mock(CheckpointRepository.class);
         service = new DashboardService(
-                mentionRepository,
+                mentionRepository, org.mockito.Mockito.mock(com.aura.service.repository.MentionRecordRepository.class),
                 mock(ManagedEntityRepository.class),
                 mock(ReplyDraftRepository.class),
                 mock(CrisisPlanRepository.class),

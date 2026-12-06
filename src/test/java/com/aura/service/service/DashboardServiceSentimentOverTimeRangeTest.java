@@ -5,12 +5,13 @@ import com.aura.service.dto.EntitySentimentData;
 import com.aura.service.dto.SentimentOverTimeResponse;
 import com.aura.service.entity.Checkpoint;
 import com.aura.service.entity.ManagedEntity;
-import com.aura.service.entity.Mention;
+import com.aura.service.entity.MentionRecord;
 import com.aura.service.enums.Platform;
 import com.aura.service.enums.Sentiment;
 import com.aura.service.repository.CheckpointRepository;
 import com.aura.service.repository.CrisisPlanRepository;
 import com.aura.service.repository.ManagedEntityRepository;
+import com.aura.service.repository.MentionRecordRepository;
 import com.aura.service.repository.MentionRepository;
 import com.aura.service.repository.ReplyDraftRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,7 @@ class DashboardServiceSentimentOverTimeRangeTest {
     private static final Long ENTITY_ID = 1L;
 
     private MentionRepository mentionRepository;
+    private MentionRecordRepository mentionRecordRepository;
     private ManagedEntityRepository entityRepository;
     private CheckpointRepository checkpointRepository;
     private DashboardService service;
@@ -42,10 +44,12 @@ class DashboardServiceSentimentOverTimeRangeTest {
     @BeforeEach
     void setUp() {
         mentionRepository = mock(MentionRepository.class);
+        mentionRecordRepository = mock(MentionRecordRepository.class);
         entityRepository = mock(ManagedEntityRepository.class);
         checkpointRepository = mock(CheckpointRepository.class);
         service = new DashboardService(
                 mentionRepository,
+                mentionRecordRepository,
                 entityRepository,
                 mock(ReplyDraftRepository.class),
                 mock(CrisisPlanRepository.class),
@@ -71,11 +75,11 @@ class DashboardServiceSentimentOverTimeRangeTest {
                 .build();
     }
 
-    private Mention mention(Long entityId, String entityName, Instant postDate, Sentiment sentiment) {
+    private MentionRecord mention(Long entityId, String entityName, Instant postDate, Sentiment sentiment) {
         ManagedEntity e = entity(entityId, entityName);
-        Mention m = new Mention();
+        MentionRecord m = new MentionRecord();
         m.setId(1L);
-        m.addManagedEntity(e);
+        m.getManagedEntities().add(e);
         m.setPlatform(Platform.REDDIT);
         m.setPostId("post-" + postDate.toString());
         m.setContent("test");
@@ -94,10 +98,10 @@ class DashboardServiceSentimentOverTimeRangeTest {
         Instant middayOnOct3 = LocalDate.of(2025, 10, 3)
                 .atStartOfDay(ZoneId.systemDefault()).plusHours(12).toInstant();
 
-        Mention positive = mention(ENTITY_ID, "TestEntity", middayOnOct3, Sentiment.POSITIVE);
-        Mention negative = mention(ENTITY_ID, "TestEntity", middayOnOct3, Sentiment.NEGATIVE);
+        MentionRecord positive = mention(ENTITY_ID, "TestEntity", middayOnOct3, Sentiment.POSITIVE);
+        MentionRecord negative = mention(ENTITY_ID, "TestEntity", middayOnOct3, Sentiment.NEGATIVE);
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of(positive, negative));
 
@@ -130,7 +134,7 @@ class DashboardServiceSentimentOverTimeRangeTest {
         LocalDate start = LocalDate.of(2025, 1, 1);
         LocalDate end = start.plusDays(200);
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -155,7 +159,7 @@ class DashboardServiceSentimentOverTimeRangeTest {
         LocalDate start = LocalDate.of(2024, 1, 1);
         LocalDate end = LocalDate.of(2025, 6, 30);
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -183,7 +187,7 @@ class DashboardServiceSentimentOverTimeRangeTest {
 
         Checkpoint cp = checkpoint(ENTITY_ID, checkpointDate, "Launch Day");
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -208,7 +212,7 @@ class DashboardServiceSentimentOverTimeRangeTest {
 
         LocalDate day = LocalDate.of(2025, 10, 1);
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -234,10 +238,10 @@ class DashboardServiceSentimentOverTimeRangeTest {
         LocalDate start = LocalDate.of(2025, 10, 1);
         LocalDate end = LocalDate.of(2025, 10, 3);
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(secondEntityId)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
         when(checkpointRepository.findByManagedEntityIdAndCheckpointDateBetweenOrderByCheckpointDateAsc(

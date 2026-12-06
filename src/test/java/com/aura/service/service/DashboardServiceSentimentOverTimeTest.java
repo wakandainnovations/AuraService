@@ -5,13 +5,14 @@ import com.aura.service.dto.EntitySentimentData;
 import com.aura.service.dto.SentimentOverTimeResponse;
 import com.aura.service.entity.Checkpoint;
 import com.aura.service.entity.ManagedEntity;
-import com.aura.service.entity.Mention;
+import com.aura.service.entity.MentionRecord;
 import com.aura.service.enums.Platform;
 import com.aura.service.enums.Sentiment;
 import com.aura.service.enums.TimePeriod;
 import com.aura.service.repository.CheckpointRepository;
 import com.aura.service.repository.CrisisPlanRepository;
 import com.aura.service.repository.ManagedEntityRepository;
+import com.aura.service.repository.MentionRecordRepository;
 import com.aura.service.repository.MentionRepository;
 import com.aura.service.repository.ReplyDraftRepository;
 import com.aura.service.service.ImpressionsResolver;
@@ -37,6 +38,7 @@ class DashboardServiceSentimentOverTimeTest {
     private static final Long ENTITY_ID = 1L;
 
     private MentionRepository mentionRepository;
+    private MentionRecordRepository mentionRecordRepository;
     private ManagedEntityRepository entityRepository;
     private CheckpointRepository checkpointRepository;
     private DashboardService service;
@@ -44,10 +46,12 @@ class DashboardServiceSentimentOverTimeTest {
     @BeforeEach
     void setUp() {
         mentionRepository = mock(MentionRepository.class);
+        mentionRecordRepository = mock(MentionRecordRepository.class);
         entityRepository = mock(ManagedEntityRepository.class);
         checkpointRepository = mock(CheckpointRepository.class);
         service = new DashboardService(
                 mentionRepository,
+                mentionRecordRepository,
                 entityRepository,
                 mock(ReplyDraftRepository.class),
                 mock(CrisisPlanRepository.class),
@@ -73,11 +77,11 @@ class DashboardServiceSentimentOverTimeTest {
                 .build();
     }
 
-    private Mention mention(Long entityId, String entityName, Instant postDate, Sentiment sentiment) {
+    private MentionRecord mention(Long entityId, String entityName, Instant postDate, Sentiment sentiment) {
         ManagedEntity e = entity(entityId, entityName);
-        Mention m = new Mention();
+        MentionRecord m = new MentionRecord();
         m.setId(1L);
-        m.addManagedEntity(e);
+        m.getManagedEntities().add(e);
         m.setPlatform(Platform.REDDIT);
         m.setPostId("post-" + postDate.toString());
         m.setContent("test");
@@ -96,7 +100,7 @@ class DashboardServiceSentimentOverTimeTest {
 
         Checkpoint cp = checkpoint(ENTITY_ID, threeDaysAgo, "Launch Day");
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -128,7 +132,7 @@ class DashboardServiceSentimentOverTimeTest {
         Checkpoint inRange = checkpoint(ENTITY_ID, withinRange, "In Range");
         Checkpoint outRange = checkpoint(ENTITY_ID, outsideRange, "Out Range");
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -154,9 +158,9 @@ class DashboardServiceSentimentOverTimeTest {
         Instant threeDaysAgoInstant = threeDaysAgo.atStartOfDay(ZoneId.systemDefault()).toInstant();
 
         Checkpoint cp = checkpoint(ENTITY_ID, threeDaysAgo, "Release");
-        Mention m = mention(ENTITY_ID, "TestEntity", threeDaysAgoInstant, Sentiment.POSITIVE);
+        MentionRecord m = mention(ENTITY_ID, "TestEntity", threeDaysAgoInstant, Sentiment.POSITIVE);
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of(m));
 
@@ -186,9 +190,9 @@ class DashboardServiceSentimentOverTimeTest {
         Instant twoMonthsAgoInstant = twoMonthsAgo.atStartOfDay(ZoneId.systemDefault()).toInstant();
 
         Checkpoint cp = checkpoint(ENTITY_ID, twoMonthsAgo, "Milestone");
-        Mention m = mention(ENTITY_ID, "TestEntity", twoMonthsAgoInstant, Sentiment.NEGATIVE);
+        MentionRecord m = mention(ENTITY_ID, "TestEntity", twoMonthsAgoInstant, Sentiment.NEGATIVE);
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of(m));
 
@@ -216,7 +220,7 @@ class DashboardServiceSentimentOverTimeTest {
         ManagedEntity e = entity(ENTITY_ID, "TestEntity");
         when(entityRepository.findById(ENTITY_ID)).thenReturn(Optional.of(e));
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -251,7 +255,7 @@ class DashboardServiceSentimentOverTimeTest {
 
         Checkpoint cp = checkpoint(ENTITY_ID, sixtyDaysAgo, "Quarterly Review");
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 
@@ -276,7 +280,7 @@ class DashboardServiceSentimentOverTimeTest {
         ManagedEntity e = entity(ENTITY_ID, "TestEntity");
         when(entityRepository.findById(ENTITY_ID)).thenReturn(Optional.of(e));
 
-        when(mentionRepository.findByEntityIdsAndDateRange(
+        when(mentionRecordRepository.findByEntityIdsAndDateRange(
                 eq(Collections.singletonList(ENTITY_ID)), any(Instant.class), any(Instant.class)))
                 .thenReturn(List.of());
 

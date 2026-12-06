@@ -92,7 +92,7 @@ class RecommendedActionCandidateServiceImplTest {
         mobilizeActionRepository = mock(MobilizeActionRepository.class);
         spreaderLookup = new TopSpreaderLookupService(null, new ObjectMapper());
         DashboardService dashboardService = new DashboardService(
-                mentionRepository, entityRepository,
+                mentionRepository, mock(com.aura.service.repository.MentionRecordRepository.class), entityRepository,
                 mock(ReplyDraftRepository.class), mock(CrisisPlanRepository.class),
                 mock(CheckpointRepository.class), null);
         moviesDataQueryService = mock(MoviesDataCollectionQueryService.class);
@@ -799,7 +799,7 @@ class RecommendedActionCandidateServiceImplTest {
         Clock pastReleaseClock = Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC);
         RecommendedActionCandidateServiceImpl releasedMovieService = new RecommendedActionCandidateServiceImpl(
                 entityRepository, mentionRepository, mobilizeActionRepository, spreaderLookup,
-                new DashboardService(mentionRepository, entityRepository, mock(ReplyDraftRepository.class),
+                new DashboardService(mentionRepository, mock(com.aura.service.repository.MentionRecordRepository.class), entityRepository, mock(ReplyDraftRepository.class),
                         mock(CrisisPlanRepository.class), mock(CheckpointRepository.class), null),
                 moviesDataQueryService, genreMarketingLookup, movieBuffLookup, viralSeedLookup, tacticsQueryService,
                 nonObviousLeverLookup, playbookLookup, spreaderSnapshotRepository, viralSeedSnapshotRepository,

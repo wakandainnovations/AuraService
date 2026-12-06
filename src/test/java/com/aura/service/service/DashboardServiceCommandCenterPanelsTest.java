@@ -41,7 +41,7 @@ class DashboardServiceCommandCenterPanelsTest {
         mentionRepository = mock(MentionRepository.class);
         entityRepository = mock(ManagedEntityRepository.class);
         service = new DashboardService(
-                mentionRepository,
+                mentionRepository, org.mockito.Mockito.mock(com.aura.service.repository.MentionRecordRepository.class),
                 entityRepository,
                 mock(ReplyDraftRepository.class),
                 mock(CrisisPlanRepository.class),

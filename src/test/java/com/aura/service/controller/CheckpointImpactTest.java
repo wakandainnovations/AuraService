@@ -53,7 +53,7 @@ class CheckpointImpactTest {
         CrisisPlanRepository crisisPlanRepository = mock(CrisisPlanRepository.class);
 
         DashboardService dashboardService = new DashboardService(
-                mentionRepository, entityRepository, replyDraftRepository,
+                mentionRepository, org.mockito.Mockito.mock(com.aura.service.repository.MentionRecordRepository.class), entityRepository, replyDraftRepository,
                 crisisPlanRepository, checkpointRepository,
                 new ImpressionsResolver(mentionRepository));
 

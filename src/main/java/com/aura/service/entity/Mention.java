@@ -19,7 +19,7 @@ import java.util.Set;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Mention {
+public class Mention implements MentionView {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
