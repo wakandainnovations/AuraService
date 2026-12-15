@@ -21,11 +21,11 @@ import com.aura.service.repository.CheckpointRepository;
 import com.aura.service.repository.ManagedEntityRepository;
 import com.aura.service.repository.MentionRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -33,8 +33,17 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EntityService {
@@ -248,16 +257,52 @@ public class EntityService {
 
         Path baseDir = Path.of(imagesBasePath).normalize();
         Path imageFile = baseDir.resolve(entity.getImagePath()).normalize();
-        if (!imageFile.startsWith(baseDir) || !Files.isRegularFile(imageFile)) {
+        if (!imageFile.startsWith(baseDir)) {
             throw new ResourceNotFoundException("Image file for entity " + id + " is missing");
         }
 
+        // The file is read on IMAGE_READER with a time limit. This request holds a DB connection until it
+        // ends (open-in-view), so a file read that hangs would hold it too. On 2026-12-15 poster reads hung
+        // from 09:16 to 12:32 IST, the 10-connection pool ran dry and every endpoint, login included,
+        // failed for three hours. A slow read now fails this one request in IMAGE_READ_TIMEOUT_SECONDS
+        // instead; a stuck read ties up only an IMAGE_READER thread, and once those and the queue are
+        // full, new poster requests fail at once.
+        Future<byte[]> read;
         try {
-            return new EntityImage(Files.readAllBytes(imageFile), contentTypeFor(entity.getImagePath()));
-        } catch (IOException e) {
+            read = IMAGE_READER.submit(() -> {
+                if (!Files.isRegularFile(imageFile)) return null;
+                return Files.readAllBytes(imageFile);
+            });
+        } catch (RejectedExecutionException e) {
+            throw new RuntimeException("Image reads are backed up; try again later");
+        }
+        byte[] content;
+        try {
+            content = read.get(IMAGE_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            read.cancel(true);
+            log.warn("Reading image file {} for entity {} took over {}s; gave up", imageFile, id, IMAGE_READ_TIMEOUT_SECONDS);
+            throw new RuntimeException("Timed out reading image file for entity " + id);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted reading image file for entity " + id);
+        } catch (ExecutionException e) {
             throw new ResourceNotFoundException("Failed to read image file for entity " + id);
         }
+        if (content == null) {
+            throw new ResourceNotFoundException("Image file for entity " + id + " is missing");
+        }
+        return new EntityImage(content, contentTypeFor(entity.getImagePath()));
     }
+
+    private static final int IMAGE_READ_TIMEOUT_SECONDS = 5;
+    // 4 reader threads and at most 16 queued reads
+    private static final ExecutorService IMAGE_READER = new ThreadPoolExecutor(4, 4, 0L, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(16), r -> {
+                Thread t = new Thread(r, "image-reader");
+                t.setDaemon(true);
+                return t;
+            });
 
     private String contentTypeFor(String filename) {
         String lower = filename.toLowerCase();
